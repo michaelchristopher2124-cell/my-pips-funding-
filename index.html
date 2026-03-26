@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trader Portal | Pips Funding</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0b0f19;
+            --bg-card: rgba(25, 30, 45, 0.8);
+            --accent-green: #00ff88;
+            --text-main: #ffffff;
+            --border-glass: rgba(255, 255, 255, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1.5rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        h2 { margin-bottom: 1.5rem; font-weight: 800; }
+        h2 span { color: var(--accent-green); }
+
+        input {
+            width: 100%;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid var(--border-glass);
+            color: white;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        input:focus { border-color: var(--accent-green); }
+
+        button {
+            width: 100%;
+            padding: 1rem;
+            border-radius: 8px;
+            font-weight: 800;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-bottom: 0.8rem;
+            transition: 0.3s;
+        }
+
+        .btn-primary {
+            background: var(--accent-green);
+            color: #000;
+            border: none;
+        }
+
+        .btn-primary:hover { box-shadow: 0 0 15px rgba(0,255,136,0.4); }
+
+        .btn-outline {
+            background: transparent;
+            color: white;
+            border: 1px solid var(--border-glass);
+        }
+
+        .btn-outline:hover { background: rgba(255,255,255,0.1); }
+
+        #error-msg { color: #ff4444; font-size: 0.9rem; margin-bottom: 1rem; display: none; }
+
+        /* Dashboard Styles */
+        .dashboard-card {
+            background: rgba(0, 255, 136, 0.05);
+            border: 1px solid var(--accent-green);
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+
+        .dashboard-card h3 { color: var(--accent-green); margin-bottom: 0.5rem; }
+        .dashboard-card p { color: #ccc; font-size: 0.9rem; margin-bottom: 0.5rem; }
+        
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="auth-section">
+        <h2>Client <span>Portal</span></h2>
+        <p id="error-msg"></p>
+        <input type="email" id="email" placeholder="Email Address" required>
+        <input type="password" id="password" placeholder="Password (min 6 chars)" required>
+        <button class="btn-primary" id="login-btn">Log In</button>
+        <button class="btn-outline" id="signup-btn">Create Account</button>
+    </div>
+
+    <div class="container hidden" id="dashboard-section">
+        <h2>Welcome, <br><span id="user-display" style="font-size: 1.2rem;"></span></h2>
+        
+        <div class="dashboard-card">
+            <h3>₦1.5M Master Challenge</h3>
+            <p><strong>Status:</strong> <span style="color: #00ff88;">Active</span></p>
+            <p><strong>Phase 1 Target:</strong> ₦150,000 (10%)</p>
+            <p><strong>Max Loss:</strong> ₦300,000 (20%)</p>
+        </div>
+
+        <button class="btn-outline" id="logout-btn">Log Out</button>
+    </div>
+
+    <script type="module">
+        // 1. Import Firebase Tools (Using your exact v12.11.0)
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
+
+        // 2. Your Exact Database Keys
+        const firebaseConfig = {
+            apiKey: "AIzaSyCDFX68CEVSRj_nS69LqShLy8NXy1Yh3DQ",
+            authDomain: "my-pips-funding.firebaseapp.com",
+            projectId: "my-pips-funding",
+            storageBucket: "my-pips-funding.firebasestorage.app",
+            messagingSenderId: "91159685703",
+            appId: "1:91159685703:web:2cbf585bc84df53094df62"
+        };
+
+        // 3. Start the Database Connections
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        // 4. Connect to HTML Elements
+        const authSection = document.getElementById('auth-section');
+        const dashboardSection = document.getElementById('dashboard-section');
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const errorMsg = document.getElementById('error-msg');
+        const userDisplay = document.getElementById('user-display');
+
+        function showError(msg) {
+            errorMsg.innerText = msg;
+            errorMsg.style.display = 'block';
+        }
+
+        // 5. Create Account Function
+        document.getElementById('signup-btn').addEventListener('click', () => {
+            const email = emailInput.value;
+            const password = passwordInput.value;
+            createUserWithEmailAndPassword(auth, email, password)
+                .catch((error) => showError(error.message));
+        });
+
+        // 6. Log In Function
+        document.getElementById('login-btn').addEventListener('click', () => {
+            const email = emailInput.value;
+            const password = passwordInput.value;
+            signInWithEmailAndPassword(auth, email, password)
+                .catch((error) => showError("Invalid email or password."));
+        });
+
+        // 7. Log Out Function
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            signOut(auth);
+        });
+
+        // 8. The "Listener" - Checks if user is logged in or out
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                // User is logged in! Show Dashboard.
+                authSection.classList.add('hidden');
+                dashboardSection.classList.remove('hidden');
+                userDisplay.innerText = user.email;
+                errorMsg.style.display = 'none'; // Clear errors
+                emailInput.value = ''; passwordInput.value = ''; // Clear inputs
+            } else {
+                // User is logged out! Show Login Screen.
+                dashboardSection.classList.add('hidden');
+                authSection.classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
